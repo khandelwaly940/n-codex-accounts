@@ -37,7 +37,7 @@ class UpdateTests(unittest.TestCase):
         self.environment = patch.dict(os.environ, {'CODEX_REAL_BINARY': str(self.binary)})
         self.environment.start(); self.addCleanup(self.environment.stop)
         self.payload = self.user/'payload'; shutil.copytree(test_install.ROOT/'setup', self.payload/'setup')
-        (self.payload/'release.json').write_text(json.dumps({'version': '0.2.15', 'cli_versions': ['0.158.0', '0.159.0', '0.159.2', '0.160.0', '0.160.1', '0.161.0', '0.162.1', '0.163.0', '0.164.0', '0.169.0', '0.172.0', '0.174.0', '0.177.4']}))
+        (self.payload/'release.json').write_text(json.dumps({'version': '0.2.16', 'cli_versions': ['0.158.0', '0.159.0', '0.159.2', '0.160.0', '0.160.1', '0.161.0', '0.162.1', '0.163.0', '0.164.0', '0.169.0', '0.172.0', '0.174.0', '0.177.4', '0.178.0']}))
         self.shell = self.user/'.zshrc'
         self.shell.write_text(f'''# my settings
 export MY_SETTING=yes
@@ -84,9 +84,22 @@ codex() {{
         self.assertEqual(before, updater.fingerprint([self.shell, self.canonical, self.secondary]))
 
     def test_plan_accepts_new_cli_without_touching_credentials(self):
-        self.binary.write_text('#!/bin/sh\nprintf "codex-cli 0.177.4\\n"\n')
+        self.binary.write_text('#!/bin/sh\nprintf "codex-cli 0.178.0\\n"\n')
         proposed = self.plan()
         self.assertEqual(proposed['origin'], 'legacy two-account')
+        self.assert_auth_untouched()
+
+    def test_unreviewed_selected_copy_reports_path_and_accepts_explicit_override(self):
+        self.make_public_layout()
+        self.binary.write_text('#!/bin/sh\necho codex-cli 0.175.0\n')
+        alternate = self.user / 'alternate'
+        alternate.write_text('#!/bin/sh\necho codex-cli 0.178.0\n')
+        alternate.chmod(0o755)
+        with self.assertRaises(ValueError) as failure:
+            self.plan()
+        self.assertIn(str(self.binary), str(failure.exception))
+        with patch.dict(os.environ, {'CODEX_REAL_BINARY': str(alternate)}):
+            self.assertEqual(self.plan()['binary'], str(alternate))
         self.assert_auth_untouched()
 
     def make_public_layout(self):

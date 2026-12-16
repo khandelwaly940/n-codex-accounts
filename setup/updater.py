@@ -20,7 +20,7 @@ import tempfile
 import urllib.request
 import urllib.error
 
-VERSION = '0.2.15'
+VERSION = '0.2.16'
 REPO = 'khandelwaly940/n-codex-accounts'
 PARTS = ('sessions', 'archived_sessions', 'attachments', 'thread-writer-locks')
 SOURCE = Path(__file__).resolve().parent
@@ -266,7 +266,9 @@ def plan(user, payload, stage):
     binary = str(Path(binary).absolute())
     actual = subprocess.check_output([binary, '--version'], text=True).strip()
     allowed = json.loads((payload/'release.json').read_text())['cli_versions']
-    if actual.removeprefix('codex-cli ') not in allowed: raise ValueError(f'CLI {actual} is not reviewed for this helper release')
+    if actual.removeprefix('codex-cli ') not in allowed:
+        raise ValueError(f'{actual} at {binary} is not reviewed. Check other copies with which -a codex. '
+                         'To select a reviewed copy, run CODEX_REAL_BINARY=/path/to/codex ncodex update')
     found.update({'watched': watched, 'fingerprint': before, 'layout': changed_layout, 'binary': binary})
     return found
 
